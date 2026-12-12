@@ -57,6 +57,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import { toast } from "@/components/ui/toast"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -142,8 +143,17 @@ const NAV_ITEMS: NavItem[] = [
 const MOBILE_BOTTOM_ITEMS = NAV_ITEMS.filter((n) => n.id !== "subject-hub")
 
 export function CommandShell() {
+  return (
+    <SidebarProvider>
+      <CommandShellContent />
+    </SidebarProvider>
+  )
+}
+
+function CommandShellContent() {
   const { resolvedTheme, setTheme } = useTheme()
   const isMobile = useIsMobile()
+  const { setOpenMobile } = useSidebar()
   const mounted = React.useSyncExternalStore(
     () => () => {},
     () => true,
@@ -182,25 +192,30 @@ export function CommandShell() {
     ignore: false,
   })
 
-  // If viewport switches to mobile while on desktop-only subject-hub, map cleanly into Syllabus
-  const effectiveTab: WorkspaceSectionId =
-    isMobile && activeTab === "subject-hub" ? "syllabus" : activeTab
+  const effectiveTab: WorkspaceSectionId = activeTab
 
   const switchTabAnimated = React.useCallback(
     (nextId: WorkspaceSectionId) => {
-      if (nextId === effectiveTab) return
+      if (nextId === effectiveTab) {
+        if (isMobile) setOpenMobile(false)
+        return
+      }
       const currIdx = MOBILE_BOTTOM_ITEMS.findIndex((i) => i.id === effectiveTab)
       const nextIdx = MOBILE_BOTTOM_ITEMS.findIndex((i) => i.id === nextId)
       if (currIdx !== -1 && nextIdx !== -1) {
         setSlideDir(nextIdx > currIdx ? "left" : "right")
         setTransitionCount((c) => c + 1)
+      } else {
+        setSlideDir("left")
+        setTransitionCount((c) => c + 1)
       }
       setActiveTab(nextId)
+      if (isMobile) setOpenMobile(false)
       if (typeof window !== "undefined" && isMobile) {
         window.scrollTo({ top: 0, behavior: "smooth" })
       }
     },
-    [effectiveTab, isMobile]
+    [effectiveTab, isMobile, setOpenMobile]
   )
 
   const handleTouchStart = (e: React.TouchEvent<HTMLElement>) => {
@@ -263,10 +278,14 @@ export function CommandShell() {
     if (!wasHorizontal) return
 
     const currIdx = MOBILE_BOTTOM_ITEMS.findIndex((i) => i.id === effectiveTab)
-    if (currIdx === -1) return
-
     const swipedNext = dx < -55 || (dx < -25 && velocity > 0.35)
     const swipedPrev = dx > 55 || (dx > 25 && velocity > 0.35)
+
+    if (currIdx === -1) {
+      if (swipedNext) switchTabAnimated(MOBILE_BOTTOM_ITEMS[1].id)
+      else if (swipedPrev) switchTabAnimated(MOBILE_BOTTOM_ITEMS[0].id)
+      return
+    }
 
     if (swipedNext && currIdx < MOBILE_BOTTOM_ITEMS.length - 1) {
       switchTabAnimated(MOBILE_BOTTOM_ITEMS[currIdx + 1].id)
@@ -297,7 +316,7 @@ export function CommandShell() {
   const activeColor = WORKSPACE_COLOR_VARS[effectiveTab]
 
   return (
-    <SidebarProvider>
+    <>
       <Sidebar variant="inset">
         <SidebarHeader className="gap-2 p-3">
           <div className="flex items-center gap-2.5">
@@ -343,14 +362,7 @@ export function CommandShell() {
                   const isActive = effectiveTab === item.id
                   const itemColor = WORKSPACE_COLOR_VARS[item.id]
                   return (
-                    <SidebarMenuItem
-                      key={item.id}
-                      className={
-                        item.id === "subject-hub"
-                          ? "hidden md:list-item"
-                          : undefined
-                      }
-                    >
+                    <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
                         isActive={isActive}
                         onClick={() => switchTabAnimated(item.id)}
@@ -692,6 +704,6 @@ export function CommandShell() {
 
         <AuthDialog open={authOpen} onOpenChange={setAuthOpen} />
       </SidebarInset>
-    </SidebarProvider>
+    </>
   )
 }

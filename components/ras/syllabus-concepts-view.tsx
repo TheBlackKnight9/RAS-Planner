@@ -13,7 +13,6 @@ import {
   BookMarkedIcon,
   CheckSquareIcon,
   FlameIcon,
-  Layers3Icon,
   SearchIcon,
   TrendingUpIcon,
 } from "lucide-react"
@@ -81,8 +80,6 @@ import {
   TOP_20_RECURRING_TOPICS,
 } from "@/lib/ras-data"
 import { useRasStore } from "@/lib/ras-store"
-
-import { SubjectHubView } from "./subject-hub-view"
 
 const SUBJECT_FILTER_ITEMS = [
   { label: "All 11 Subjects (71 Topics)", value: "all" },
@@ -261,10 +258,6 @@ export function SyllabusConceptsView() {
           <TabsTrigger value="syllabus">
             <CheckSquareIcon />
             Official Syllabus
-          </TabsTrigger>
-          <TabsTrigger value="subject-hub" className="md:hidden">
-            <Layers3Icon />
-            Subject Hub
           </TabsTrigger>
           <TabsTrigger value="recurring">
             <TrendingUpIcon />
@@ -813,11 +806,6 @@ export function SyllabusConceptsView() {
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
-
-        {/* MOBILE-ONLY TAB: SUBJECT HUB */}
-        <TabsContent value="subject-hub" className="md:hidden">
-          <SubjectHubView />
         </TabsContent>
       </Tabs>
     </div>
