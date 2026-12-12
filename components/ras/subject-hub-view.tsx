@@ -528,6 +528,65 @@ export function SubjectHubView() {
             </span>
           </div>
 
+          {/* Whole Official 09-01-2026 Syllabus for Selected Subject */}
+          {syllabusUnit && (
+            <div className="flex flex-col gap-3 rounded-xl border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">
+                  Official 09-01-2026 Syllabus: {syllabusUnit.unitTitle}
+                </h3>
+                <Badge variant="outline" style={getSoftPillStyle(selectedColor)}>
+                  {syllabusProgress.done}/{syllabusProgress.total} (
+                  {syllabusProgress.pct}%)
+                </Badge>
+              </div>
+              <Progress value={syllabusProgress.pct} />
+              <div className="flex flex-col gap-4 pt-1">
+                {syllabusUnit.sections.map((sec, sIdx) => (
+                  <div key={sIdx} className="flex flex-col gap-2">
+                    {sec.title && (
+                      <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                        {sec.title}
+                      </div>
+                    )}
+                    <div className="flex flex-col gap-2">
+                      {sec.bullets.map((bullet, bIdx) => {
+                        const bulletId = `${syllabusUnit.id}-${sIdx}-${bIdx}`
+                        const checked = isSyllabusBulletDone(bulletId)
+                        return (
+                          <label
+                            key={bulletId}
+                            htmlFor={`hub-${bulletId}`}
+                            style={getLeftAccentStyle(selectedColor)}
+                            className="flex cursor-pointer items-start gap-2.5 rounded-md border bg-muted/20 px-3 py-2 text-sm transition-colors hover:bg-muted/40"
+                          >
+                            <Checkbox
+                              id={`hub-${bulletId}`}
+                              checked={checked}
+                              onCheckedChange={() =>
+                                toggleSyllabusBullet(bulletId)
+                              }
+                              className="mt-0.5"
+                            />
+                            <span
+                              className={
+                                checked
+                                  ? "text-muted-foreground line-through"
+                                  : "text-foreground"
+                              }
+                            >
+                              {bullet}
+                            </span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Charts Row: Top PYQ Topics Chart + 7-Paper Weightage Trend */}
           <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="flex min-w-0 flex-col gap-3 rounded-xl border p-4 lg:col-span-7">
@@ -773,65 +832,6 @@ export function SubjectHubView() {
               })}
             </div>
           </div>
-
-          {/* Whole Official 09-01-2026 Syllabus for Selected Subject */}
-          {syllabusUnit && (
-            <div className="flex flex-col gap-3 rounded-xl border p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">
-                  Official 09-01-2026 Syllabus: {syllabusUnit.unitTitle}
-                </h3>
-                <Badge variant="outline" style={getSoftPillStyle(selectedColor)}>
-                  {syllabusProgress.done}/{syllabusProgress.total} (
-                  {syllabusProgress.pct}%)
-                </Badge>
-              </div>
-              <Progress value={syllabusProgress.pct} />
-              <div className="flex flex-col gap-4 pt-1">
-                {syllabusUnit.sections.map((sec, sIdx) => (
-                  <div key={sIdx} className="flex flex-col gap-2">
-                    {sec.title && (
-                      <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                        {sec.title}
-                      </div>
-                    )}
-                    <div className="flex flex-col gap-2">
-                      {sec.bullets.map((bullet, bIdx) => {
-                        const bulletId = `${syllabusUnit.id}-${sIdx}-${bIdx}`
-                        const checked = isSyllabusBulletDone(bulletId)
-                        return (
-                          <label
-                            key={bulletId}
-                            htmlFor={`hub-${bulletId}`}
-                            style={getLeftAccentStyle(selectedColor)}
-                            className="flex cursor-pointer items-start gap-2.5 rounded-md border bg-muted/20 px-3 py-2 text-sm transition-colors hover:bg-muted/40"
-                          >
-                            <Checkbox
-                              id={`hub-${bulletId}`}
-                              checked={checked}
-                              onCheckedChange={() =>
-                                toggleSyllabusBullet(bulletId)
-                              }
-                              className="mt-0.5"
-                            />
-                            <span
-                              className={
-                                checked
-                                  ? "text-muted-foreground line-through"
-                                  : "text-foreground"
-                              }
-                            >
-                              {bullet}
-                            </span>
-                          </label>
-                        )
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>
