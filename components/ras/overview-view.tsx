@@ -34,7 +34,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   ChartContainer,
   ChartTooltip,
@@ -251,36 +250,27 @@ export function OverviewView() {
                 {todayItem.targetHours.toFixed(1)}h
               </Badge>
             </div>
-            <label
-              htmlFor={`today-task-${todayItem.id}`}
-              className="flex cursor-pointer items-start gap-2.5 py-0.5"
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={todayStatus === "done"}
+              onClick={() => {
+                const next = todayStatus === "done" ? "pending" : "done"
+                setDayStatus(todayItem.id, next)
+                toast.add({
+                  title:
+                    next === "done" ? "Today's task completed" : "Marked pending",
+                  description: todayItem.dateLabel,
+                  type: next === "done" ? "success" : "info",
+                })
+              }}
+              className={cn(
+                "cursor-pointer text-left text-sm font-semibold transition-colors hover:text-primary sm:text-base",
+                todayStatus === "done" && "text-muted-foreground line-through"
+              )}
             >
-              <Checkbox
-                id={`today-task-${todayItem.id}`}
-                checked={todayStatus === "done"}
-                onCheckedChange={(checked) => {
-                  const next = checked ? "done" : "pending"
-                  setDayStatus(todayItem.id, next)
-                  toast.add({
-                    title:
-                      next === "done"
-                        ? "Today's task completed"
-                        : "Marked pending",
-                    description: todayItem.dateLabel,
-                    type: next === "done" ? "success" : "info",
-                  })
-                }}
-                className="mt-1 shrink-0"
-              />
-              <span
-                className={cn(
-                  "text-sm font-semibold sm:text-base",
-                  todayStatus === "done" && "text-muted-foreground line-through"
-                )}
-              >
-                {todayItem.primaryTitle}
-              </span>
-            </label>
+              {todayItem.primaryTitle}
+            </button>
             <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
               <span className="truncate">
                 <strong className="font-medium text-foreground">

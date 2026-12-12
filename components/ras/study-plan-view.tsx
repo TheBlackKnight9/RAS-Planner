@@ -24,7 +24,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   InputGroup,
   InputGroupAddon,
@@ -463,41 +462,36 @@ export function StudyPlanView() {
                         >
                           Block {day.blockOrder} · {day.primarySubject}
                         </Badge>
-                        <label
-                          htmlFor={`mob-day-${day.id}`}
-                          className="flex cursor-pointer items-start gap-2.5 rounded-lg border bg-muted/20 p-2.5 transition-colors hover:bg-muted/40"
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={status === "done"}
+                          onClick={() =>
+                            handleDayAction(
+                              day.id,
+                              status === "done" ? "pending" : "done"
+                            )
+                          }
+                          className="w-full cursor-pointer rounded-lg border bg-muted/20 p-2.5 text-left transition-colors hover:bg-muted/40"
                         >
-                          <Checkbox
-                            id={`mob-day-${day.id}`}
-                            checked={status === "done"}
-                            onCheckedChange={(checked) =>
-                              handleDayAction(
-                                day.id,
-                                checked ? "done" : "pending"
-                              )
-                            }
-                            className="mt-0.5 shrink-0"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div
-                              className={cn(
-                                "text-sm font-semibold",
-                                status === "done" &&
-                                  "text-muted-foreground line-through"
-                              )}
-                            >
-                              {day.primaryTitle}
-                            </div>
-                            <p
-                              className={cn(
-                                "mt-1 text-xs text-muted-foreground",
-                                status === "done" && "line-through"
-                              )}
-                            >
-                              {day.primaryDetails}
-                            </p>
+                          <div
+                            className={cn(
+                              "text-sm font-semibold",
+                              status === "done" &&
+                                "text-muted-foreground line-through"
+                            )}
+                          >
+                            {day.primaryTitle}
                           </div>
-                        </label>
+                          <p
+                            className={cn(
+                              "mt-1 text-xs text-muted-foreground",
+                              status === "done" && "line-through"
+                            )}
+                          >
+                            {day.primaryDetails}
+                          </p>
+                        </button>
                       </div>
 
                       <div className="rounded-md border bg-muted/40 px-2.5 py-1.5 text-xs">
@@ -628,41 +622,36 @@ export function StudyPlanView() {
                             >
                               Block {day.blockOrder} · {day.primarySubject}
                             </Badge>
-                            <label
-                              htmlFor={`desk-day-${day.id}`}
-                              className="flex cursor-pointer items-start gap-2.5 rounded-md border border-transparent p-1 -ml-1 transition-colors hover:border-border hover:bg-muted/30"
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={status === "done"}
+                              onClick={() =>
+                                handleDayAction(
+                                  day.id,
+                                  status === "done" ? "pending" : "done"
+                                )
+                              }
+                              className="-ml-1.5 block w-full cursor-pointer rounded-md border border-transparent p-1.5 text-left transition-colors hover:border-border hover:bg-muted/30"
                             >
-                              <Checkbox
-                                id={`desk-day-${day.id}`}
-                                checked={status === "done"}
-                                onCheckedChange={(checked) =>
-                                  handleDayAction(
-                                    day.id,
-                                    checked ? "done" : "pending"
-                                  )
-                                }
-                                className="mt-0.5 shrink-0"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <div
-                                  className={cn(
-                                    "font-medium",
-                                    status === "done" &&
-                                      "text-muted-foreground line-through"
-                                  )}
-                                >
-                                  {day.primaryTitle}
-                                </div>
-                                <div
-                                  className={cn(
-                                    "mt-1 text-xs text-muted-foreground",
-                                    status === "done" && "line-through"
-                                  )}
-                                >
-                                  {day.primaryDetails}
-                                </div>
+                              <div
+                                className={cn(
+                                  "font-medium",
+                                  status === "done" &&
+                                    "text-muted-foreground line-through"
+                                )}
+                              >
+                                {day.primaryTitle}
                               </div>
-                            </label>
+                              <div
+                                className={cn(
+                                  "mt-1 text-xs text-muted-foreground",
+                                  status === "done" && "line-through"
+                                )}
+                              >
+                                {day.primaryDetails}
+                              </div>
+                            </button>
                             <div className="mt-1.5 rounded border bg-muted/40 px-2 py-1 text-xs">
                               <span className="font-medium">Hook: </span>
                               {day.memoryHook}
