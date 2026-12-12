@@ -3,6 +3,7 @@
 import * as React from "react"
 import {
   ArchiveRestoreIcon,
+  CalendarCheck2Icon,
   CalendarDaysIcon,
   CheckCircle2Icon,
   ClockIcon,
@@ -11,7 +12,6 @@ import {
   RotateCcwIcon,
   SearchIcon,
   ShieldAlertIcon,
-  SparklesIcon,
 } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -112,6 +112,25 @@ const DAY_TYPE_LABELS: Record<DayPlanType, string> = {
   revision: "Revision",
 }
 
+function getLocalIsoToday(): string {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, "0")
+  const d = String(now.getDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
+function formatFriendlyLocalDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number)
+  if (!y || !m || !d) return isoDate
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  })
+}
+
 export function StudyPlanView() {
   const {
     getDayStatus,
@@ -124,6 +143,35 @@ export function StudyPlanView() {
   const [weekFilter, setWeekFilter] = React.useState<string>("all")
   const [dayTypeFilter, setDayTypeFilter] = React.useState<string>("all")
   const [searchQuery, setSearchQuery] = React.useState<string>("")
+
+  const mounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  )
+  const todayIso = mounted ? getLocalIsoToday() : "2026-12-14"
+  const firstPlanDay = ALL_DAILY_PLAN[0]
+  const lastPlanDay = ALL_DAILY_PLAN[ALL_DAILY_PLAN.length - 1]
+  const isBeforePlanStart = Boolean(firstPlanDay && todayIso < firstPlanDay.id)
+  const isAfterPlanEnd = Boolean(lastPlanDay && todayIso > lastPlanDay.id)
+
+  const currentDateTarget = React.useMemo(() => {
+    const exactMatch = ALL_DAILY_PLAN.find((d) => d.id === todayIso)
+    if (exactMatch) return exactMatch
+    if (firstPlanDay && todayIso < firstPlanDay.id) return firstPlanDay
+    return (
+      ALL_DAILY_PLAN.find((d) => getDayStatus(d.id) !== "done") ?? firstPlanDay
+    )
+  }, [firstPlanDay, getDayStatus, todayIso])
+
+  const daysUntilStart = React.useMemo(() => {
+    if (!isBeforePlanStart || !firstPlanDay) return 0
+    const [ty, tm, td] = todayIso.split("-").map(Number)
+    const [sy, sm, sd] = firstPlanDay.id.split("-").map(Number)
+    const todayUtc = Date.UTC(ty, tm - 1, td)
+    const startUtc = Date.UTC(sy, sm - 1, sd)
+    return Math.max(0, Math.round((startUtc - todayUtc) / 86400000))
+  }, [firstPlanDay, isBeforePlanStart, todayIso])
 
   const totalDays = ALL_DAILY_PLAN.length
   const completedDaysCount = ALL_DAILY_PLAN.filter(
@@ -254,20 +302,165 @@ export function StudyPlanView() {
         </Card>
       </div>
 
-      {/* Kickoff Banner */}
-      <Alert style={getLeftAccentStyle("var(--nav-plan)")}>
-        <SparklesIcon style={{ color: "var(--nav-plan)" }} />
-        <AlertTitle>
-          Day 1 Kickoff: Monday, 14 Dec 2026 (Block 0 — Last 4 Papers + Syllabus)
-        </AlertTitle>
-        <AlertDescription>
-          Built strictly on{" "}
-          <span className="font-mono">ras-study-order.xlsx</span>: Blocks 0–6
-          finish the syllabus by 13 Jun 2027, followed by 11 weeks of Revision
-          Sprints, 12 Full-Length Mock Tests, and Backlog Buffers every 2–3
-          weeks through 31 Aug 2027.
-        </AlertDescription>
-      </Alert>
+      {/* Current Date Target Spotlight */}
+      {currentDateTarget &&
+        (() => {
+          const targetStatus = getDayStatus(currentDateTarget.id)
+          const targetDone = targetStatus === "done"
+          const targetSubjectId = resolveSubjectIdFromLabel(
+            currentDateTarget.primarySubject
+          )
+          const targetAccent = targetSubjectId
+            ? SUBJECT_COLOR_VARS[targetSubjectId]
+            : DAY_TYPE_COLOR_VARS[currentDateTarget.dayType]
+
+          return (
+            <Card
+              size="sm"
+              className="transition-shadow hover:shadow-md"
+              style={getLeftAccentStyle(targetAccent)}
+            >
+              <CardHeader className="pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                      style={getSoftPillStyle(targetAccent)}
+                    >
+                      <CalendarCheck2Icon className="size-3.5" />
+                      {mounted && isBeforePlanStart
+                        ? `Current Date: ${formatFriendlyLocalDate(todayIso)} · Day 1 Preview`
+                        : mounted && isAfterPlanEnd
+                          ? `Current Date: ${formatFriendlyLocalDate(todayIso)} · Next Open Target`
+                          : `Today's Target · ${currentDateTarget.dateLabel}`}
+                    </span>
+                    {mounted && isBeforePlanStart && (
+                      <Badge variant="outline" className="text-[11px]">
+                        Starts {currentDateTarget.dateLabel} (
+                        {daysUntilStart === 1
+                          ? "Tomorrow"
+                          : `in ${daysUntilStart} days`}
+                        )
+                      </Badge>
+                    )}
+                    <Badge variant="secondary" className="text-[11px]">
+                      W{currentDateTarget.weekNumber} ·{" "}
+                      {currentDateTarget.blockOrder}
+                    </Badge>
+                    <Badge variant="outline" className="text-[11px] font-mono">
+                      {currentDateTarget.targetHours.toFixed(1)}h
+                    </Badge>
+                    <Badge
+                      variant={
+                        targetStatus === "done"
+                          ? "default"
+                          : targetStatus === "deferred"
+                            ? "destructive"
+                            : "outline"
+                      }
+                      className="text-[11px]"
+                    >
+                      {targetStatus === "done"
+                        ? "Completed"
+                        : targetStatus === "deferred"
+                          ? "Backlog"
+                          : DAY_TYPE_LABELS[currentDateTarget.dayType]}
+                    </Badge>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant={targetDone ? "secondary" : "default"}
+                      onClick={() =>
+                        handleDayAction(
+                          currentDateTarget.id,
+                          targetDone ? "pending" : "done"
+                        )
+                      }
+                    >
+                      <CheckCircle2Icon data-icon="inline-start" />
+                      {targetDone ? "Completed" : "Mark Done"}
+                    </Button>
+                    {targetStatus !== "done" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          handleDayAction(
+                            currentDateTarget.id,
+                            targetStatus === "deferred" ? "pending" : "deferred"
+                          )
+                        }
+                      >
+                        {targetStatus === "deferred" ? "Restore" : "Defer"}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </CardHeader>
+
+              <CardContent className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={targetDone}
+                  onClick={() =>
+                    handleDayAction(
+                      currentDateTarget.id,
+                      targetDone ? "pending" : "done"
+                    )
+                  }
+                  className="group flex flex-col gap-1 rounded-lg border bg-muted/30 p-3 text-left transition-colors hover:bg-muted/60"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold"
+                      style={getSoftPillStyle(targetAccent)}
+                    >
+                      {currentDateTarget.primarySubject}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Tap topic to {targetDone ? "undo" : "strike off"}
+                    </span>
+                  </div>
+                  <p
+                    className={cn(
+                      "text-sm font-semibold sm:text-base transition-colors",
+                      targetDone &&
+                        "text-muted-foreground line-through decoration-2"
+                    )}
+                  >
+                    {currentDateTarget.primaryTitle}
+                  </p>
+                  <p
+                    className={cn(
+                      "text-xs text-muted-foreground leading-relaxed",
+                      targetDone && "line-through opacity-75"
+                    )}
+                  >
+                    {currentDateTarget.primaryDetails}
+                  </p>
+                </button>
+
+                <div className="grid grid-cols-1 gap-2 text-xs text-muted-foreground sm:grid-cols-2">
+                  <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
+                    <span className="font-medium text-foreground">
+                      Reasoning:
+                    </span>{" "}
+                    {currentDateTarget.dailyReasoningTask}
+                  </div>
+                  <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
+                    <span className="font-medium text-foreground">
+                      Current Affairs:
+                    </span>{" "}
+                    {currentDateTarget.dailyCurrentAffairsTask}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )
+        })()}
 
       <Tabs defaultValue="daily" className="flex flex-col gap-4">
         <TabsList className="h-auto! w-full flex-wrap justify-start gap-1 sm:w-fit">

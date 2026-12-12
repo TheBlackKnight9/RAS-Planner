@@ -15,16 +15,18 @@ import {
   AwardIcon,
   BookOpenCheckIcon,
   CalendarCheck2Icon,
+  CalendarClockIcon,
   CheckCircle2Icon,
+  CheckSquareIcon,
   ClockIcon,
   FlameIcon,
   GaugeIcon,
   LayersIcon,
+  ListChecksIcon,
   SparklesIcon,
   TargetIcon,
 } from "lucide-react"
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -40,6 +42,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
+import { Progress } from "@/components/ui/progress"
 import {
   Select,
   SelectContent,
@@ -66,11 +69,13 @@ import {
 import {
   computeAllSubjects,
   CONCEPTS_DATA,
+  OFFICIAL_SYLLABUS,
   PAPER_META,
   PAPER_YEARS,
   StudyStatus,
   SUBJECTS_DATA,
   SubjectId,
+  TOPIC_ORDER_ITEMS,
 } from "@/lib/ras-data"
 import { ALL_DAILY_PLAN } from "@/lib/ras-plan"
 import { useRasStore } from "@/lib/ras-store"
@@ -128,6 +133,8 @@ export function OverviewView() {
     subjectOverrides,
     getConceptStatus,
     setConceptStatus,
+    getTopicOrderStatus,
+    isSyllabusBulletDone,
     getDayStatus,
     setDayStatus,
   } = useRasStore()
@@ -140,8 +147,9 @@ export function OverviewView() {
     () => false
   )
 
+  const todayIso = mounted ? getLocalIsoToday() : "2026-12-14"
+
   const todayLookup = React.useMemo(() => {
-    const todayIso = mounted ? getLocalIsoToday() : "2026-12-14"
     const exact = ALL_DAILY_PLAN.find((d) => d.id === todayIso)
     if (exact) {
       return { item: exact, tag: "Today's Task" }
@@ -153,7 +161,7 @@ export function OverviewView() {
       item: ALL_DAILY_PLAN[ALL_DAILY_PLAN.length - 1],
       tag: "Final Sprint",
     }
-  }, [mounted])
+  }, [todayIso])
 
   const todayItem = todayLookup.item
   const todayStatus = getDayStatus(todayItem.id)
@@ -161,6 +169,74 @@ export function OverviewView() {
     todayItem.dayType === "backlog" || todayItem.dayType === "mock"
       ? DAY_TYPE_COLOR_VARS[todayItem.dayType]
       : SUBJECT_COLOR_VARS[resolveSubjectIdFromLabel(todayItem.primarySubject)]
+
+  const progressStats = React.useMemo(() => {
+    let totalBullets = 0
+    let doneBullets = 0
+    let completedSubjects = 0
+
+    for (const unit of OFFICIAL_SYLLABUS) {
+      let unitTotal = 0
+      let unitDone = 0
+      unit.sections.forEach((sec, sIdx) => {
+        sec.bullets.forEach((_, bIdx) => {
+          unitTotal += 1
+          if (isSyllabusBulletDone(`${unit.id}-${sIdx}-${bIdx}`)) {
+            unitDone += 1
+          }
+        })
+      })
+      totalBullets += unitTotal
+      doneBullets += unitDone
+      if (unitTotal > 0 && unitDone === unitTotal) {
+        completedSubjects += 1
+      }
+    }
+
+    const stepsDone = TOPIC_ORDER_ITEMS.filter(
+      (t) => getTopicOrderStatus(t.id) === "Done"
+    ).length
+    const conceptsDone = CONCEPTS_DATA.filter(
+      (c) => getConceptStatus(c.key) === "Done"
+    ).length
+    const conceptsInProgress = CONCEPTS_DATA.filter(
+      (c) => getConceptStatus(c.key) === "In progress"
+    ).length
+    const daysDone = ALL_DAILY_PLAN.filter(
+      (d) => getDayStatus(d.id) === "done"
+    ).length
+    const deferredCount = ALL_DAILY_PLAN.filter(
+      (d) => getDayStatus(d.id) === "deferred"
+    ).length
+
+    const [ty, tm, td] = todayIso.split("-").map(Number)
+    const todayUtc = Date.UTC(ty, tm - 1, td)
+    const endUtc = Date.UTC(2027, 7, 31) // 31 Aug 2027
+    const daysLeft = Math.max(0, Math.ceil((endUtc - todayUtc) / 86400000))
+
+    return {
+      totalBullets,
+      doneBullets,
+      syllabusPct:
+        totalBullets > 0 ? Math.round((doneBullets / totalBullets) * 100) : 0,
+      completedSubjects,
+      stepsDone,
+      stepsPct: Math.round((stepsDone / TOPIC_ORDER_ITEMS.length) * 100),
+      conceptsDone,
+      conceptsInProgress,
+      conceptsPct: Math.round((conceptsDone / CONCEPTS_DATA.length) * 100),
+      daysDone,
+      daysPct: Math.round((daysDone / ALL_DAILY_PLAN.length) * 100),
+      daysLeft,
+      deferredCount,
+    }
+  }, [
+    isSyllabusBulletDone,
+    getTopicOrderStatus,
+    getConceptStatus,
+    getDayStatus,
+    todayIso,
+  ])
 
   const computedSubjects = React.useMemo(
     () => computeAllSubjects(subjectOverrides),
@@ -234,22 +310,26 @@ export function OverviewView() {
 
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
-      {/* Minimal Today's Task Card */}
-      <Card size="sm" style={getLeftAccentStyle(todayColor)}>
-        <CardContent className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+      {/* Row 1: Today's Task Square Box + 6 Paper Snapshot Square Boxes Beside Each Other */}
+      <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12">
+        <Card
+          className="min-w-0 justify-between rounded-lg lg:col-span-5"
+          style={getLeftAccentStyle(todayColor)}
+        >
+          <CardHeader className="pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge variant="outline" style={getSoftPillStyle(todayColor)}>
                 <CalendarCheck2Icon />
                 {todayLookup.tag}
               </Badge>
-              <span className="font-mono text-muted-foreground">
-                {todayItem.dateLabel} · W{todayItem.weekNumber}
-              </span>
               <Badge variant="secondary" className="font-mono">
                 {todayItem.targetHours.toFixed(1)}h
               </Badge>
             </div>
+            <CardDescription className="pt-1 font-mono text-xs">
+              {todayItem.dateLabel} · W{todayItem.weekNumber} · Block{" "}
+              {todayItem.blockOrder}
+            </CardDescription>
             <button
               type="button"
               role="checkbox"
@@ -265,13 +345,16 @@ export function OverviewView() {
                 })
               }}
               className={cn(
-                "cursor-pointer text-left text-sm font-semibold transition-colors hover:text-primary sm:text-base",
+                "cursor-pointer pt-1 text-left text-base font-semibold transition-colors hover:text-primary",
                 todayStatus === "done" && "text-muted-foreground line-through"
               )}
             >
               {todayItem.primaryTitle}
             </button>
-            <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
+          </CardHeader>
+
+          <CardContent className="flex flex-col gap-3 pt-0">
+            <div className="flex flex-col gap-1 rounded-md border bg-muted/30 p-2.5 text-xs text-muted-foreground">
               <span className="truncate">
                 <strong className="font-medium text-foreground">
                   Reasoning:
@@ -283,11 +366,10 @@ export function OverviewView() {
                 {todayItem.dailyCurrentAffairsTask}
               </span>
             </div>
-          </div>
 
-          <div className="flex shrink-0 items-center gap-2">
             <Button
               size="sm"
+              className="w-full"
               variant={todayStatus === "done" ? "default" : "outline"}
               onClick={() => {
                 const next = todayStatus === "done" ? "pending" : "done"
@@ -301,108 +383,241 @@ export function OverviewView() {
               }}
             >
               <CheckCircle2Icon data-icon="inline-start" />
-              {todayStatus === "done" ? "Done" : "Mark Done"}
+              {todayStatus === "done" ? "Completed" : "Mark Done"}
             </Button>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      {/* Paper at a Glance KPI Strip */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
-        <Card size="sm" style={getLeftAccentStyle("var(--nav-overview)")}>
+        {/* 6 Square Paper Snapshot Boxes Beside Today's Task */}
+        <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:col-span-7">
+          <Card
+            size="sm"
+            className="min-w-0 justify-between rounded-lg"
+            style={getLeftAccentStyle("var(--nav-overview)")}
+          >
+            <CardHeader className="pb-1">
+              <CardDescription className="flex items-center justify-between gap-1">
+                <span className="truncate">Paper Format</span>
+                <LayersIcon
+                  className="size-4 shrink-0"
+                  style={{ color: "var(--nav-overview)" }}
+                />
+              </CardDescription>
+              <CardTitle className="text-xl font-bold tabular-nums">
+                150 Qs
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-muted-foreground">
+              3 hours · Bachelor&apos;s
+            </CardContent>
+          </Card>
+
+          <Card
+            size="sm"
+            className="min-w-0 justify-between rounded-lg"
+            style={getLeftAccentStyle("var(--nav-roi)")}
+          >
+            <CardHeader className="pb-1">
+              <CardDescription className="flex items-center justify-between gap-1">
+                <span className="truncate">Max Marks</span>
+                <AwardIcon
+                  className="size-4 shrink-0"
+                  style={{ color: "var(--nav-roi)" }}
+                />
+              </CardDescription>
+              <CardTitle className="text-xl font-bold tabular-nums">
+                200
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-muted-foreground">
+              +1.33 per correct
+            </CardContent>
+          </Card>
+
+          <Card
+            size="sm"
+            className="min-w-0 justify-between rounded-lg"
+            style={getLeftAccentStyle("var(--destructive)")}
+          >
+            <CardHeader className="pb-1">
+              <CardDescription className="flex items-center justify-between gap-1">
+                <span className="truncate">Negative</span>
+                <GaugeIcon className="size-4 shrink-0 text-destructive" />
+              </CardDescription>
+              <CardTitle className="text-xl font-bold text-destructive tabular-nums">
+                1/3
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-muted-foreground">
+              -0.44 · Option E skip
+            </CardContent>
+          </Card>
+
+          <Card
+            size="sm"
+            className="min-w-0 justify-between rounded-lg"
+            style={getLeftAccentStyle("var(--saffron)")}
+          >
+            <CardHeader className="pb-1">
+              <CardDescription className="flex items-center justify-between gap-1">
+                <span className="truncate">4 Raj Units</span>
+                <FlameIcon className="size-4 shrink-0 text-saffron" />
+              </CardDescription>
+              <CardTitle className="text-xl font-bold text-saffron tabular-nums">
+                {PAPER_META.rajasthanUnitsAvgQ} Qs
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-muted-foreground">
+              avg / paper (21–26)
+            </CardContent>
+          </Card>
+
+          <Card
+            size="sm"
+            className="min-w-0 justify-between rounded-lg"
+            style={getLeftAccentStyle("var(--success)")}
+          >
+            <CardHeader className="pb-1">
+              <CardDescription className="flex items-center justify-between gap-1">
+                <span className="truncate">Reasoning</span>
+                <TargetIcon className="size-4 shrink-0 text-success" />
+              </CardDescription>
+              <CardTitle className="text-xl font-bold text-success tabular-nums">
+                {PAPER_META.reasoningFixedQ} Qs
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-muted-foreground">
+              every paper since 2018
+            </CardContent>
+          </Card>
+
+          <Card
+            size="sm"
+            className="min-w-0 justify-between rounded-lg"
+            style={getLeftAccentStyle("var(--nav-subject-hub)")}
+          >
+            <CardHeader className="pb-1">
+              <CardDescription className="flex items-center justify-between gap-1">
+                <span className="truncate">Quick Core</span>
+                <SparklesIcon
+                  className="size-4 shrink-0"
+                  style={{ color: "var(--nav-subject-hub)" }}
+                />
+              </CardDescription>
+              <CardTitle className="text-xl font-bold tabular-nums">
+                ~58 Qs
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-muted-foreground">
+              Best marks / hour
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Row 2: Live Progress Stats (Syllabus, Subjects, Days Left, Concept Cards) */}
+      <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <Card
+          size="sm"
+          className="min-w-0 justify-between rounded-lg"
+          style={getLeftAccentStyle("var(--nav-syllabus)")}
+        >
           <CardHeader className="pb-1">
-            <CardDescription className="flex items-center justify-between">
-              <span>Paper Format</span>
-              <LayersIcon
-                className="size-4"
-                style={{ color: "var(--nav-overview)" }}
+            <CardDescription className="flex items-center justify-between gap-1">
+              <span className="truncate">Syllabus Completed</span>
+              <CheckSquareIcon
+                className="size-4 shrink-0"
+                style={{ color: "var(--nav-syllabus)" }}
               />
             </CardDescription>
-            <CardTitle className="text-xl font-bold tabular-nums sm:text-2xl">
-              150 Qs
+            <CardTitle className="text-xl font-bold tabular-nums">
+              {progressStats.syllabusPct}%
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            in 3 hours (Bachelor&apos;s level)
-          </CardContent>
-        </Card>
-
-        <Card size="sm" style={getLeftAccentStyle("var(--nav-roi)")}>
-          <CardHeader className="pb-1">
-            <CardDescription className="flex items-center justify-between">
-              <span>Max Marks</span>
-              <AwardIcon
-                className="size-4"
-                style={{ color: "var(--nav-roi)" }}
-              />
-            </CardDescription>
-            <CardTitle className="text-xl font-bold tabular-nums sm:text-2xl">
-              200
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            +1.33 per correct answer
-          </CardContent>
-        </Card>
-
-        <Card size="sm" style={getLeftAccentStyle("var(--destructive)")}>
-          <CardHeader className="pb-1">
-            <CardDescription className="flex items-center justify-between">
-              <span>Negative</span>
-              <GaugeIcon className="size-4 text-destructive" />
-            </CardDescription>
-            <CardTitle className="text-xl font-bold text-destructive tabular-nums sm:text-2xl">
-              1/3
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            -0.44 wrong · Option E skip
-          </CardContent>
-        </Card>
-
-        <Card size="sm" style={getLeftAccentStyle("var(--saffron)")}>
-          <CardHeader className="pb-1">
-            <CardDescription className="flex items-center justify-between">
-              <span>4 Rajasthan Units</span>
-              <FlameIcon className="size-4 text-saffron" />
-            </CardDescription>
-            <CardTitle className="text-xl font-bold text-saffron tabular-nums sm:text-2xl">
-              {PAPER_META.rajasthanUnitsAvgQ} Qs
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            avg per paper (2021–26)
+          <CardContent className="flex flex-col gap-2">
+            <Progress value={progressStats.syllabusPct} />
+            <div className="text-xs text-muted-foreground tabular-nums">
+              {progressStats.doneBullets} / {progressStats.totalBullets} bullets
+            </div>
           </CardContent>
         </Card>
 
         <Card
           size="sm"
-          className="col-span-2 sm:col-span-1"
-          style={getLeftAccentStyle("var(--success)")}
+          className="min-w-0 justify-between rounded-lg"
+          style={getLeftAccentStyle("var(--nav-subject-hub)")}
         >
           <CardHeader className="pb-1">
-            <CardDescription className="flex items-center justify-between">
-              <span>Reasoning &amp; Maths</span>
-              <TargetIcon className="size-4 text-success" />
+            <CardDescription className="flex items-center justify-between gap-1">
+              <span className="truncate">Subjects Completed</span>
+              <ListChecksIcon
+                className="size-4 shrink-0"
+                style={{ color: "var(--nav-subject-hub)" }}
+              />
             </CardDescription>
-            <CardTitle className="text-xl font-bold text-success tabular-nums sm:text-2xl">
-              {PAPER_META.reasoningFixedQ} Qs
+            <CardTitle className="text-xl font-bold tabular-nums">
+              {progressStats.completedSubjects} / 11
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            every paper since 2018
+          <CardContent className="flex flex-col gap-2">
+            <Progress value={progressStats.stepsPct} />
+            <div className="text-xs text-muted-foreground tabular-nums">
+              {progressStats.stepsDone} / {TOPIC_ORDER_ITEMS.length} study steps
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card
+          size="sm"
+          className="min-w-0 justify-between rounded-lg"
+          style={getLeftAccentStyle("var(--nav-plan)")}
+        >
+          <CardHeader className="pb-1">
+            <CardDescription className="flex items-center justify-between gap-1">
+              <span className="truncate">Days Left to Target</span>
+              <CalendarClockIcon
+                className="size-4 shrink-0"
+                style={{ color: "var(--nav-plan)" }}
+              />
+            </CardDescription>
+            <CardTitle className="text-xl font-bold tabular-nums">
+              {progressStats.daysLeft} days
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            <Progress value={progressStats.daysPct} />
+            <div className="text-xs text-muted-foreground tabular-nums">
+              {progressStats.daysDone} / {ALL_DAILY_PLAN.length} plan days done
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card
+          size="sm"
+          className="min-w-0 justify-between rounded-lg"
+          style={getLeftAccentStyle("var(--nav-roi)")}
+        >
+          <CardHeader className="pb-1">
+            <CardDescription className="flex items-center justify-between gap-1">
+              <span className="truncate">Concept Cards</span>
+              <BookOpenCheckIcon
+                className="size-4 shrink-0"
+                style={{ color: "var(--nav-roi)" }}
+              />
+            </CardDescription>
+            <CardTitle className="text-xl font-bold tabular-nums">
+              {progressStats.conceptsDone} / {CONCEPTS_DATA.length}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            <Progress value={progressStats.conceptsPct} />
+            <div className="text-xs text-muted-foreground tabular-nums">
+              {progressStats.conceptsInProgress} in progress ·{" "}
+              {progressStats.deferredCount} backlog
+            </div>
           </CardContent>
         </Card>
       </div>
-
-      <Alert style={getLeftAccentStyle("var(--saffron)")}>
-        <SparklesIcon className="text-saffron" />
-        <AlertTitle>Read This First — The 58-Question Core Engine</AlertTitle>
-        <AlertDescription>
-          {PAPER_META.quickWin58Note} Start with Indian Polity → Rajasthan
-          Polity, then Geography, Economy, and daily Reasoning + Current Affairs.
-        </AlertDescription>
-      </Alert>
 
       {/* Interactive Command Centre Subject Inspector */}
       <Card className="min-w-0" style={getLeftAccentStyle(selectedColor)}>
