@@ -14,7 +14,6 @@ import { Badge } from "@/components/ui/badge"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -97,11 +96,6 @@ export function FormulasSourcesView() {
                 />
                 One-Page Night-Before Formula Sheet (35 Formulas)
               </CardTitle>
-              <CardDescription>
-                Color-coded by area across Arithmetic, Series, Reasoning,
-                Counting, Statistics, Mensuration, Physics, Chemistry, Economy &amp;
-                Geography.
-              </CardDescription>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
               <InputGroup className="w-full sm:w-52">
@@ -210,10 +204,6 @@ export function FormulasSourcesView() {
         <Card className="min-w-0 lg:col-span-7">
           <CardHeader>
             <CardTitle>Sources &amp; Verification Links (Sources Sheet)</CardTitle>
-            <CardDescription>
-              Underlying PYQ tagging, weightage tables, and 2026 solved paper
-              references.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {/* Mobile Sources List */}
@@ -286,10 +276,6 @@ export function FormulasSourcesView() {
               <AlertCircleIcon className="size-4 text-warning" />
               What This Pack Is Based On &amp; Its Limits
             </CardTitle>
-            <CardDescription>
-              Important methodological notes from the PDF playbook &amp; Excel
-              pack.
-            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {DATA_LIMITS.map((limit, idx) => (

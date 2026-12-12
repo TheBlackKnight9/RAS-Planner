@@ -9,6 +9,7 @@ import {
   ClockIcon,
   FilterIcon,
   ListChecksIcon,
+  MapIcon,
   RotateCcwIcon,
   SearchIcon,
   ShieldAlertIcon,
@@ -51,6 +52,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ShineBorder } from "@/components/ui/shine-border"
 import { toast } from "@/components/ui/toast"
 import {
   DAY_TYPE_COLOR_VARS,
@@ -74,6 +76,8 @@ import {
 } from "@/lib/ras-plan"
 import { useRasStore } from "@/lib/ras-store"
 import { cn } from "@/lib/utils"
+import { DailyTaskChecklist } from "./daily-task-checklist"
+import { WeeklyJourneyMap } from "./weekly-journey-map"
 
 const MONTH_FILTER_ITEMS = [
   { label: "All 9 Months (Dec 26 – Aug 27)", value: "all" },
@@ -139,6 +143,8 @@ export function StudyPlanView() {
     setTopicOrderStatus,
   } = useRasStore()
 
+  const [activeTab, setActiveTab] = React.useState<string>("daily")
+  const [isMapOpen, setIsMapOpen] = React.useState<boolean>(true)
   const [monthFilter, setMonthFilter] = React.useState<string>("2026-12")
   const [weekFilter, setWeekFilter] = React.useState<string>("all")
   const [dayTypeFilter, setDayTypeFilter] = React.useState<string>("all")
@@ -229,8 +235,60 @@ export function StudyPlanView() {
     }
   }
 
+  const toggleModeButton = (
+    <button
+      type="button"
+      onClick={() => setIsMapOpen((prev) => !prev)}
+      className="relative inline-flex w-fit shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-full border border-violet-500/30 bg-gradient-to-r from-violet-500/15 via-fuchsia-500/12 to-amber-500/15 px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-xs transition-transform hover:scale-[1.02] active:scale-[0.98]"
+    >
+      <ShineBorder
+        borderWidth={1.5}
+        duration={8}
+        shineColor={["#8b5cf6", "#ec4899", "#f59e0b"]}
+      />
+      {isMapOpen ? (
+        <>
+          <ListChecksIcon className="size-3.5 text-violet-600 dark:text-violet-300" />
+          <span>Text View</span>
+        </>
+      ) : (
+        <>
+          <MapIcon className="size-3.5 text-violet-600 dark:text-violet-300" />
+          <span>Map Journey</span>
+        </>
+      )}
+    </button>
+  )
+
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
+    <div className="flex flex-col gap-4 sm:gap-5">
+      {isMapOpen ? (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+            <CardTitle>Learning Journey Map</CardTitle>
+            {toggleModeButton}
+          </CardHeader>
+          <CardContent className="px-3 sm:px-6">
+            <WeeklyJourneyMap
+              onSelectWeek={(weekNum) => {
+                setMonthFilter("all")
+                setWeekFilter(String(weekNum))
+                setDayTypeFilter("all")
+                setSearchQuery("")
+                setIsMapOpen(false)
+                setActiveTab("daily")
+              }}
+            />
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-foreground sm:text-base">
+              38-Week Planner
+            </span>
+            {toggleModeButton}
+          </div>
       {/* Top 38-Week Plan Summary Cards */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
         <Card size="sm" style={getLeftAccentStyle("var(--nav-plan)")}>
@@ -433,36 +491,23 @@ export function StudyPlanView() {
                   >
                     {currentDateTarget.primaryTitle}
                   </p>
-                  <p
-                    className={cn(
-                      "text-xs text-muted-foreground leading-relaxed",
-                      targetDone && "line-through opacity-75"
-                    )}
-                  >
-                    {currentDateTarget.primaryDetails}
-                  </p>
                 </button>
 
-                <div className="grid grid-cols-1 gap-2 text-xs text-muted-foreground sm:grid-cols-2">
-                  <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
-                    <span className="font-medium text-foreground">
-                      Reasoning:
-                    </span>{" "}
-                    {currentDateTarget.dailyReasoningTask}
-                  </div>
-                  <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
-                    <span className="font-medium text-foreground">
-                      Current Affairs:
-                    </span>{" "}
-                    {currentDateTarget.dailyCurrentAffairsTask}
-                  </div>
-                </div>
+                <DailyTaskChecklist
+                  day={currentDateTarget}
+                  dayDone={targetDone}
+                  idPrefix="pl"
+                />
               </CardContent>
             </Card>
           )
         })()}
 
-      <Tabs defaultValue="daily" className="flex flex-col gap-4">
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="flex flex-col gap-4"
+      >
         <TabsList className="h-auto! w-full flex-wrap justify-start gap-1 sm:w-fit">
           <TabsTrigger value="daily">
             <CalendarDaysIcon />
@@ -493,10 +538,6 @@ export function StudyPlanView() {
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
                   <CardTitle>Everyday Execution Plan</CardTitle>
-                  <CardDescription>
-                    Every day pairs your color-coded Study Order subject with
-                    daily Reasoning &amp; Maths + 20-min Current Affairs.
-                  </CardDescription>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
                   <InputGroup className="w-full lg:w-52">
@@ -928,10 +969,6 @@ export function StudyPlanView() {
           <Card>
             <CardHeader>
               <CardTitle>38-Week Roadmap &amp; Weekly Targets</CardTitle>
-              <CardDescription>
-                Every 2–3 weeks includes a dedicated Saturday–Sunday Backlog &amp;
-                Consolidation Buffer so missed sessions never snowball.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               {/* Mobile Weekly Cards */}
@@ -1175,6 +1212,7 @@ export function StudyPlanView() {
                         onClick={() => {
                           setMonthFilter(m.monthKey)
                           setWeekFilter("all")
+                          setActiveTab("daily")
                         }}
                       >
                         Filter Daily Plan to {m.monthLabel.split(" ")[0]}
@@ -1192,10 +1230,6 @@ export function StudyPlanView() {
           <Card>
             <CardHeader>
               <CardTitle>RAS Prelims: The Order to Study (ras-study-order)</CardTitle>
-              <CardDescription>
-                Block percentages recalculate live as you update the 34 Topic
-                Order steps below.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               {/* Mobile Study_Order Cards */}
@@ -1333,10 +1367,6 @@ export function StudyPlanView() {
           <Card>
             <CardHeader>
               <CardTitle>34 Ordered Topics (Topic_Order Sheet)</CardTitle>
-              <CardDescription>
-                Study strictly in this sequence within each block. General
-                Indian concepts precede Rajasthan versions.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               {/* Mobile 34 Topic_Order Cards */}
@@ -1464,9 +1494,6 @@ export function StudyPlanView() {
           <Card>
             <CardHeader>
               <CardTitle>8 Golden Study Order Rules (Rules Sheet)</CardTitle>
-              <CardDescription>
-                Principles behind the 38-week study sequence.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid gap-3 md:grid-cols-2">
@@ -1508,9 +1535,6 @@ export function StudyPlanView() {
             <Card className="min-w-0 lg:col-span-7">
               <CardHeader>
                 <CardTitle>Deferred Backlog Queue ({deferredDays.length})</CardTitle>
-                <CardDescription>
-                  Days you deferred from the daily schedule, ready for catch-up.
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 {deferredDays.length === 0 ? (
@@ -1566,9 +1590,6 @@ export function StudyPlanView() {
             <Card className="min-w-0 lg:col-span-5">
               <CardHeader>
                 <CardTitle>All 32 Scheduled Backlog Buffer Days</CardTitle>
-                <CardDescription>
-                  Built in every 2–3 weeks across the 38-week plan.
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-col gap-2">
@@ -1609,6 +1630,8 @@ export function StudyPlanView() {
           </div>
         </TabsContent>
       </Tabs>
+        </>
+      )}
     </div>
   )
 }

@@ -22,7 +22,6 @@ import { Badge } from "@/components/ui/badge"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -291,11 +290,6 @@ export function SubjectHubView() {
                 />
                 Subject Hub — Marks, Preference, PYQ Topics &amp; Sequence
               </CardTitle>
-              <CardDescription>
-                Sort all 11 subjects by learning sequence, marks out of 200, ROI
-                preference, or Rajasthan units, then tap any subject to inspect
-                its complete syllabus, PYQ chart, and step-by-step sequence.
-              </CardDescription>
             </div>
 
             {/* Mobile Sort Select */}
@@ -435,10 +429,9 @@ export function SubjectHubView() {
                   <Badge variant="secondary">Rajasthan Unit</Badge>
                 )}
               </div>
-              <CardDescription>
-                Target Dates: <span className="font-mono">{seqInfo.targetDates}</span>{" "}
-                · {seqInfo.rationale}
-              </CardDescription>
+              <div className="font-mono text-xs text-muted-foreground">
+                Target Dates: {seqInfo.targetDates}
+              </div>
             </div>
             <Badge
               variant={

@@ -101,3 +101,12 @@ export function getLeftAccentStyle(colorVar: string): React.CSSProperties {
     borderLeftColor: colorVar,
   }
 }
+
+export function getColorfulBlockStyle(colorVar: string): React.CSSProperties {
+  return {
+    backgroundColor: `color-mix(in oklch, ${colorVar} 12%, var(--card))`,
+    borderColor: `color-mix(in oklch, ${colorVar} 42%, var(--border))`,
+    borderLeftWidth: "4px",
+    borderLeftColor: colorVar,
+  }
+}

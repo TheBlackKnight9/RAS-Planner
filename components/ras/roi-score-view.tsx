@@ -28,7 +28,6 @@ import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -186,10 +185,6 @@ export function RoiScoreView() {
         <Card className="min-w-0 lg:col-span-7">
           <CardHeader>
             <CardTitle>Easy vs High-Scoring vs Time-Hungry Quadrant</CardTitle>
-            <CardDescription>
-              X: Study hours · Y: Expected net marks. Top-left (&le;80h,
-              &ge;10 marks) = Do First!
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer
@@ -254,9 +249,6 @@ export function RoiScoreView() {
         <Card className="min-w-0 lg:col-span-5">
           <CardHeader>
             <CardTitle>Net Marks per 10 Study Hours</CardTitle>
-            <CardDescription>
-              Subject-colored ROI efficiency ranked highest to lowest.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer
@@ -298,10 +290,6 @@ export function RoiScoreView() {
               <CardTitle>
                 Editable ROI Calibration (Ease_vs_Score Sheet)
               </CardTitle>
-              <CardDescription>
-                Adjust Hours, Ease (1–5), or Expected Accuracy (%) — ranks &amp;
-                verdicts recalculate live.
-              </CardDescription>
             </div>
             <Button
               variant="outline"
@@ -612,10 +600,6 @@ export function RoiScoreView() {
               />
               Mock Test Score Calculator (Score_Calc Sheet)
             </CardTitle>
-            <CardDescription>
-              Exact RPSC marking: +4/3 (+1.33) per correct, -4/9 (-0.44) per
-              wrong, Option E for skip.
-            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
             <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -830,9 +814,6 @@ export function RoiScoreView() {
           <Card>
             <CardHeader>
               <CardTitle>Attempt in Three Rounds (Topper&apos;s Game Plan)</CardTitle>
-              <CardDescription>
-                Structured 3-pass OMR execution during the 3-hour exam window.
-              </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="grid gap-3 sm:grid-cols-3">
@@ -875,9 +856,6 @@ export function RoiScoreView() {
           <Card>
             <CardHeader>
               <CardTitle>Score Math: Same 120 Attempts, Different Accuracy</CardTitle>
-              <CardDescription>
-                Why accuracy beats reckless attempts under 1/3 negative marking.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

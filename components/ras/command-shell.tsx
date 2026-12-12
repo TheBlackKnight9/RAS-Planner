@@ -520,9 +520,6 @@ function CommandShellContent() {
                   {activeNav.tagLabel}
                 </Badge>
               </div>
-              <p className="hidden truncate text-xs text-muted-foreground sm:block">
-                {activeNav.subtitle}
-              </p>
             </div>
           </div>
 

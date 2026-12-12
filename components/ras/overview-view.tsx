@@ -43,6 +43,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { Progress } from "@/components/ui/progress"
+import { DailyTaskChecklist } from "./daily-task-checklist"
 import {
   Select,
   SelectContent,
@@ -354,18 +355,11 @@ export function OverviewView() {
           </CardHeader>
 
           <CardContent className="flex flex-col gap-3 pt-0">
-            <div className="flex flex-col gap-1 rounded-md border bg-muted/30 p-2.5 text-xs text-muted-foreground">
-              <span className="truncate">
-                <strong className="font-medium text-foreground">
-                  Reasoning:
-                </strong>{" "}
-                {todayItem.dailyReasoningTask}
-              </span>
-              <span className="truncate">
-                <strong className="font-medium text-foreground">CA:</strong>{" "}
-                {todayItem.dailyCurrentAffairsTask}
-              </span>
-            </div>
+            <DailyTaskChecklist
+              day={todayItem}
+              dayDone={todayStatus === "done"}
+              idPrefix="ov"
+            />
 
             <Button
               size="sm"
@@ -634,10 +628,6 @@ export function OverviewView() {
                   {selectedSubject.shortName}
                 </Badge>
               </div>
-              <CardDescription>
-                Inspect paper trends, ROI metrics, and concept cards for each
-                subject.
-              </CardDescription>
             </div>
             <div className="w-full min-w-0 sm:w-80">
               <Select
@@ -922,10 +912,6 @@ export function OverviewView() {
         <Card className="min-w-0 lg:col-span-7">
           <CardHeader>
             <CardTitle>Last 5 Years Ranking (2021–2026 Avg)</CardTitle>
-            <CardDescription>
-              Each subject is color-coded to match its theme across the entire
-              planner.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer
@@ -971,9 +957,6 @@ export function OverviewView() {
         <Card className="min-w-0 lg:col-span-5">
           <CardHeader>
             <CardTitle>Paper Share (Average 2021–2026)</CardTitle>
-            <CardDescription>
-              Proportional breakdown of the 150-question prelims paper.
-            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <ChartContainer config={donutChartConfig} className="h-52 w-full sm:h-56">
@@ -1030,9 +1013,6 @@ export function OverviewView() {
       <Card className="min-w-0">
         <CardHeader>
           <CardTitle>Where the Marks Are (2013–2026 Paper-by-Paper Matrix)</CardTitle>
-          <CardDescription>
-            Tap any subject to inspect it in the Command Centre above.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {/* Mobile Subject Weightage Cards */}

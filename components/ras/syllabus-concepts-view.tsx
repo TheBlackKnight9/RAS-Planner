@@ -272,10 +272,6 @@ export function SyllabusConceptsView() {
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
                   <CardTitle>All 71 Concept Cards (Concepts Sheet)</CardTitle>
-                  <CardDescription>
-                    Color-coded by subject — track PYQ recurrence counts, 2026
-                    question numbers, and memory hooks.
-                  </CardDescription>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
                   <InputGroup className="w-full lg:w-52">
@@ -532,10 +528,6 @@ export function SyllabusConceptsView() {
           <Card>
             <CardHeader>
               <CardTitle>Complete 11-Unit Official Syllabus Checklist</CardTitle>
-              <CardDescription>
-                General Knowledge &amp; General Science · 200 Marks · 150 MCQs ·
-                3 Hours · 1/3 Negative Marking
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <Accordion
@@ -673,11 +665,6 @@ export function SyllabusConceptsView() {
           <Card className="min-w-0">
             <CardHeader>
               <CardTitle>Top 20 Recurring Topics (2018–2024 Tagged Set)</CardTitle>
-              <CardDescription>
-                Green = also appeared in 2026 Q1–100. Amber = missed in 2026
-                Q1–100 (prime revision targets like Budgeting 11x &amp; Ancient
-                Lit 9x).
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <ChartContainer
@@ -733,10 +720,6 @@ export function SyllabusConceptsView() {
                 Recurring Topics (3+ Times) Absent in 2026 Q1–100 (
                 {recurringUnseenCards.length} listed in Concepts)
               </CardTitle>
-              <CardDescription>
-                Explicitly drilled during Weeks 27–34 so high-probability topics
-                aren&apos;t neglected.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               {/* Mobile Cards */}
